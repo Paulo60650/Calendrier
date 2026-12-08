@@ -16,6 +16,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
   <!-- PWA Theme Meta -->
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,21 +63,12 @@
   <!-- Firebase Modular SDKs -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { initializeFirestore, persistentLocalCache, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
     window.FirebaseSDK = {
-      initializeApp,
-      getFirestore,
-      collection,
-      doc,
-      setDoc,
-      deleteDoc,
-      onSnapshot,
-      query,
-      orderBy,
-      getAuth,
-      signInAnonymously
+      initializeApp, initializeFirestore, persistentLocalCache, collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy,
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
     };
   </script>
 </head>
@@ -87,7 +81,7 @@
     <header class="bg-slate-800/80 backdrop-blur-md border-b border-slate-700/60 px-4 py-3 flex items-center justify-between z-20 sticky top-0">
       <div class="flex items-center space-x-3">
         <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-white shadow-lg bg-gradient-to-tr from-blue-600 via-purple-600 to-pink-500">
-          <i class="fa-solid fa-calendar-heart text-lg"></i>
+          <i class="fa-solid fa-calendar-days text-lg"></i>
         </div>
         <div>
           <h1 class="font-bold text-base leading-tight tracking-tight text-white flex items-center gap-1.5">
@@ -103,7 +97,7 @@
       <!-- Action Buttons Header -->
       <div class="flex items-center space-x-1.5">
         <button id="btn-sync-settings" title="Connexion Firebase" class="p-2 rounded-xl text-emerald-400 hover:text-white hover:bg-slate-700/60 transition flex items-center gap-1">
-          <i class="fa-solid fa-cloud-check text-lg"></i>
+          <i class="fa-solid fa-cloud text-lg"></i>
         </button>
         <button id="btn-notifications" title="Activer les notifications" class="p-2 rounded-xl text-slate-400 hover:text-amber-400 hover:bg-slate-700/60 transition relative">
           <i class="fa-solid fa-bell text-lg"></i>
@@ -223,6 +217,15 @@
     </div>
   </div>
 
+  <!-- MODAL: Connexion Google -->
+  <div id="modal-login" class="fixed inset-0 bg-slate-950 flex items-center justify-center p-4 z-[60] hidden">
+    <div class="bg-slate-800 border border-slate-700 rounded-3xl p-6 max-w-sm w-full text-center space-y-4">
+      <h2 class="text-xl font-bold text-white">Calendrier privé</h2>
+      <p id="login-error" class="text-xs text-slate-400">Connectez-vous avec le compte Google autorisé.</p>
+      <button id="btn-login" class="w-full py-3 rounded-xl bg-indigo-600 font-bold text-white text-sm">Se connecter avec Google</button>
+    </div>
+  </div>
+
   <!-- MODAL: Profile Settings / Colors -->
   <div id="modal-profile" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
     <div class="bg-slate-800 border border-slate-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-5">
@@ -284,7 +287,7 @@
     <div class="bg-slate-800 border border-slate-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-700 pb-3">
         <h3 class="font-bold text-lg text-white flex items-center gap-2">
-          <i class="fa-solid fa-cloud-check text-emerald-400"></i> Firebase Statut
+          <i class="fa-solid fa-cloud text-emerald-400"></i> Firebase Statut
         </h3>
         <button class="btn-close-modal text-slate-400 hover:text-white p-1">
           <i class="fa-solid fa-xmark text-lg"></i>
@@ -293,12 +296,14 @@
 
       <div class="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl text-xs text-emerald-300 flex items-center gap-2">
         <i class="fa-solid fa-circle-check text-lg"></i>
-        <span>Base de données Firebase Firestore intégrée et configurée !</span>
+        <span id="sync-status">Connexion en cours...</span>
       </div>
 
       <p class="text-xs text-slate-300 leading-relaxed">
         Projet connecté : <code class="bg-slate-900 px-2 py-1 rounded text-indigo-400 font-mono">calendrier-55b4c</code>
       </p>
+
+      <button id="btn-logout" class="w-full py-2.5 rounded-xl bg-red-500/20 text-red-400 font-medium text-xs">Se déconnecter</button>
 
       <button class="btn-close-modal w-full py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-medium text-slate-200 text-xs transition">
         Fermer
@@ -356,7 +361,7 @@
 
         <div class="flex items-center space-x-2 pt-1">
           <input type="checkbox" id="event-reminder-input" checked class="w-4 h-4 rounded text-indigo-600 bg-slate-900 border-slate-700 focus:ring-0">
-          <label for="event-reminder-input" class="text-xs text-slate-300">Rappel automatique 24h avant</label>
+          <label for="event-reminder-input" class="text-xs text-slate-300">Rappel 24h avant</label>
         </div>
       </div>
 
@@ -435,52 +440,9 @@
       db: null,
       auth: null,
       unsubscribeDb: null,
-      activeEditingEvent: null
+      activeEditingEvent: null,
+      swRegistration: null
     };
-
-    // PWA Manifest
-    const pwaManifest = {
-      name: "Calendrier Partagé Paul & Diane",
-      short_name: "Paul & Diane",
-      description: "Calendrier partagé en temps réel avec notifications",
-      start_url: "./index.html",
-      display: "standalone",
-      background_color: "#0f172a",
-      theme_color: "#0f172a",
-      icons: [
-        {
-          src: "https://cdn-icons-png.flaticon.com/512/3652/3652191.png",
-          sizes: "192x192",
-          type: "image/png"
-        },
-        {
-          src: "https://cdn-icons-png.flaticon.com/512/3652/3652191.png",
-          sizes: "512x512",
-          type: "image/png"
-        }
-      ]
-    };
-
-    const swScriptCode = `
-const CACHE_NAME = 'cpd-calendar-v2';
-const ASSETS = ['./', './index.html'];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => {
-    return Promise.all(keys.map((k) => { if (k !== CACHE_NAME) return caches.delete(k); }));
-  }));
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (e) => {
-  e.respondWith(caches.match(e.request).then((res) => res || fetch(e.request)));
-});
-`;
 
     document.addEventListener('DOMContentLoaded', () => {
       initUserIdentity();
@@ -488,6 +450,7 @@ self.addEventListener('fetch', (e) => {
       setupEventListeners();
       setupPWA();
       initFirebase();
+      updateViewButtonsUI();
       renderCurrentView();
       start24hReminderChecker();
     });
@@ -540,7 +503,7 @@ self.addEventListener('fetch', (e) => {
 
       document.querySelectorAll('.btn-close-modal').forEach(btn => {
         btn.addEventListener('click', (e) => {
-          e.target.closest('.fixed').classList.add('hidden');
+          e.currentTarget.closest('.fixed').classList.add('hidden');
         });
       });
 
@@ -600,9 +563,10 @@ self.addEventListener('fetch', (e) => {
         if (isAllDay) {
           const startDate = new Date(startInput.value || new Date());
           startDate.setHours(0,0,0,0);
-          const endDate = new Date(startDate);
+          let endDate = new Date(endInput.value || startDate);
+          if (endDate < startDate) endDate = new Date(startDate);
           endDate.setHours(23,59,0,0);
-          
+
           startInput.value = formatDateForInput(startDate);
           endInput.value = formatDateForInput(endDate);
         }
@@ -616,6 +580,7 @@ self.addEventListener('fetch', (e) => {
             updateViewButtonsUI();
             renderCurrentView();
           } else if (target === 'upcoming') {
+            AppState.currentDate = new Date();
             AppState.view = 'agenda';
             updateViewButtonsUI();
             renderCurrentView();
@@ -649,141 +614,118 @@ self.addEventListener('fetch', (e) => {
     }
 
     function navigateCalendar(direction) {
-      if (AppState.view === 'month') {
-        AppState.currentDate.setMonth(AppState.currentDate.getMonth() + direction);
-      } else if (AppState.view === 'week') {
-        AppState.currentDate.setDate(AppState.currentDate.getDate() + (direction * 7));
-      } else if (AppState.view === 'agenda') {
-        AppState.currentDate.setMonth(AppState.currentDate.getMonth() + direction);
-      }
+      const d = AppState.currentDate;
+      if (AppState.view === 'week') d.setDate(d.getDate() + direction * 7);
+      else d.setMonth(d.getMonth() + direction, 1); // jour 1 : évite de sauter un mois
       renderCurrentView();
     }
 
-    async function initFirebase() {
-      if (window.FirebaseSDK) {
-        try {
-          const { initializeApp, getFirestore, collection, onSnapshot, query, orderBy, getAuth, signInAnonymously } = window.FirebaseSDK;
-          
-          const app = initializeApp(DEFAULT_FIREBASE_CONFIG);
-          AppState.db = getFirestore(app);
-          AppState.auth = getAuth(app);
+    function initFirebase() {
+      if (!window.FirebaseSDK) return setStatus("Firebase n'a pas pu être chargé. Rechargez avec du réseau.", true);
+      const F = window.FirebaseSDK;
+      const app = F.initializeApp(DEFAULT_FIREBASE_CONFIG);
+      AppState.db = F.initializeFirestore(app, { localCache: F.persistentLocalCache() });
+      AppState.auth = F.getAuth(app);
 
-          // Tenter la connexion anonyme si activée sur Firebase, sinon continuer sans bloquer
-          try {
-            await signInAnonymously(AppState.auth);
-          } catch (authErr) {
-            console.warn("Auth anonyme non configurée ou ignorée:", authErr.message);
-          }
+      document.getElementById('btn-login').addEventListener('click', () => {
+        F.signInWithPopup(AppState.auth, new F.GoogleAuthProvider())
+          .catch(err => { document.getElementById('login-error').textContent = `Connexion impossible : ${err.code || err.message}`; });
+      });
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        document.getElementById('modal-firebase').classList.add('hidden');
+        F.signOut(AppState.auth);
+      });
 
-          const eventsCol = collection(AppState.db, "calendar_events");
-          const q = query(eventsCol, orderBy("start", "asc"));
+      F.onAuthStateChanged(AppState.auth, (user) => {
+        if (AppState.unsubscribeDb) AppState.unsubscribeDb();
+        AppState.unsubscribeDb = null;
+        document.getElementById('modal-login').classList.toggle('hidden', !!user);
+        if (user) return subscribeEvents();
+        AppState.events = [];
+        renderCurrentView();
+      });
+    }
 
-          let isInitialLoad = true;
-          AppState.unsubscribeDb = onSnapshot(q, (snapshot) => {
-            const newEvents = [];
-            snapshot.docChanges().forEach((change) => {
-              if (change.type === "added" && !isInitialLoad) {
-                const addedEvent = change.doc.data();
-                if (addedEvent.createdBy && addedEvent.createdBy !== AppState.currentUser) {
-                  const creator = addedEvent.createdBy === 'paul' ? 'Paul' : 'Diane';
-                  triggerNativeNotification(
-                    `Nouveau RDV par ${creator}`,
-                    `"${addedEvent.title}" le ${new Date(addedEvent.start).toLocaleDateString('fr-FR')}`
-                  );
-                }
-              }
-            });
+    function subscribeEvents() {
+      const F = window.FirebaseSDK;
+      const q = F.query(F.collection(AppState.db, "calendar_events"), F.orderBy("start", "asc"));
+      let serverSeen = false; // pas de notification avant la première réponse du serveur
 
-            snapshot.forEach((doc) => {
-              newEvents.push({ id: doc.id, ...doc.data() });
-            });
+      AppState.unsubscribeDb = F.onSnapshot(q, { includeMetadataChanges: true }, (snapshot) => {
+        const events = [];
+        snapshot.forEach((d) => events.push({ id: d.id, ...d.data() }));
+        AppState.events = events;
+        renderCurrentView();
+        checkReminders();
 
-            isInitialLoad = false;
-            AppState.events = newEvents;
-            renderCurrentView();
-          }, (err) => {
-            console.error("Firestore Error:", err);
-            fallbackToLocal();
+        if (serverSeen) {
+          snapshot.docChanges().forEach((change) => {
+            const evt = change.doc.data();
+            if (change.type === "added" && evt.createdBy && evt.createdBy !== AppState.currentUser) {
+              triggerNativeNotification(
+                `Nouveau RDV par ${evt.createdBy === 'paul' ? 'Paul' : 'Diane'}`,
+                `"${evt.title}" le ${new Date(evt.start).toLocaleDateString('fr-FR')}`
+              );
+            }
           });
-
-        } catch (e) {
-          console.error("Firebase Init Failed:", e);
-          fallbackToLocal();
         }
-      } else {
-        fallbackToLocal();
-      }
+        if (!snapshot.metadata.fromCache) serverSeen = true;
+        setStatus(snapshot.metadata.fromCache ? "Hors ligne : données locales." : "Synchronisé avec le serveur.");
+      }, (err) => {
+        console.error("Firestore Error:", err);
+        setStatus(`Accès à la base impossible : ${err.code || err.message}`, true);
+      });
     }
 
-    function fallbackToLocal() {
-      const stored = localStorage.getItem('cpd_events');
-      if (stored) {
-        AppState.events = JSON.parse(stored);
-      }
-      renderCurrentView();
+    function setStatus(msg, isError = false) {
+      document.getElementById('sync-status').textContent = msg;
+      if (isError) showToast(msg, true);
     }
 
-    function saveEventsLocal() {
-      localStorage.setItem('cpd_events', JSON.stringify(AppState.events));
-    }
-
-    async function handleSaveEvent(e) {
+    function handleSaveEvent(e) {
       e.preventDefault();
-      
-      const id = document.getElementById('event-id').value || 'evt-' + Date.now();
-      const title = document.getElementById('event-title-input').value;
-      const owner = document.getElementById('event-owner-input').value;
-      const allDay = document.getElementById('event-allday-input').checked;
-      const start = new Date(document.getElementById('event-start-input').value).toISOString();
-      const end = new Date(document.getElementById('event-end-input').value).toISOString();
-      const notes = document.getElementById('event-notes-input').value;
-      const reminder = document.getElementById('event-reminder-input').checked;
+      const value = (field) => document.getElementById(field).value;
 
+      const id = value('event-id') || 'evt-' + crypto.randomUUID();
+      const title = value('event-title-input').trim();
+      const allDay = document.getElementById('event-allday-input').checked;
+      const start = new Date(value('event-start-input'));
+      const end = new Date(value('event-end-input'));
+      if (allDay) { start.setHours(0,0,0,0); end.setHours(23,59,0,0); }
+
+      if (!title) return showToast("Le titre est obligatoire.", true);
+      if (!(end >= start)) return showToast("La fin doit être après le début.", true);
+
+      const previous = AppState.activeEditingEvent;
       const eventData = {
         title,
-        owner,
+        owner: value('event-owner-input'),
         allDay,
-        start,
-        end,
-        notes,
-        reminder24h: reminder,
-        createdBy: AppState.currentUser,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        notes: value('event-notes-input'),
+        reminder24h: document.getElementById('event-reminder-input').checked,
+        createdBy: (previous && previous.createdBy) || AppState.currentUser,
+        updatedBy: AppState.currentUser,
         updatedAt: new Date().toISOString()
       };
 
-      if (AppState.db && window.FirebaseSDK) {
-        const { doc, setDoc } = window.FirebaseSDK;
-        await setDoc(doc(AppState.db, "calendar_events", id), eventData, { merge: true });
-      } else {
-        const idx = AppState.events.findIndex(e => e.id === id);
-        if (idx >= 0) {
-          AppState.events[idx] = { id, ...eventData };
-        } else {
-          AppState.events.push({ id, ...eventData });
-        }
-        saveEventsLocal();
-        renderCurrentView();
-      }
-
-      document.getElementById('modal-event').classList.add('hidden');
-      showToast("Événement enregistré !");
+      const { doc, setDoc } = window.FirebaseSDK;
+      writeToDb(setDoc(doc(AppState.db, "calendar_events", id), eventData, { merge: true }), "Événement enregistré !");
     }
 
-    async function handleDeleteEvent() {
+    function handleDeleteEvent() {
       const id = document.getElementById('event-id').value;
-      if (!id) return;
+      if (!id || !confirm("Supprimer cet événement ?")) return;
+      const { doc, deleteDoc } = window.FirebaseSDK;
+      writeToDb(deleteDoc(doc(AppState.db, "calendar_events", id)), "Événement supprimé.");
+    }
 
-      if (AppState.db && window.FirebaseSDK) {
-        const { doc, deleteDoc } = window.FirebaseSDK;
-        await deleteDoc(doc(AppState.db, "calendar_events", id));
-      } else {
-        AppState.events = AppState.events.filter(e => e.id !== id);
-        saveEventsLocal();
-        renderCurrentView();
-      }
-
+    // La promesse Firestore ne se résout qu'après réponse du serveur : on ne l'attend pas.
+    function writeToDb(promise, successMsg) {
       document.getElementById('modal-event').classList.add('hidden');
-      showToast("Événement supprimé.");
+      showToast(navigator.onLine ? successMsg : "Hors ligne : sera synchronisé au retour du réseau.");
+      promise.catch(err => showToast(`Échec : ${err.code || err.message}`, true));
     }
 
     function openAddEventModal(selectedDate = null) {
@@ -793,6 +735,7 @@ self.addEventListener('fetch', (e) => {
       document.getElementById('event-title-input').value = "";
       document.getElementById('event-owner-input').value = AppState.currentUser || "shared";
       document.getElementById('event-allday-input').checked = false;
+      document.getElementById('event-reminder-input').checked = true;
       document.getElementById('event-notes-input').value = "";
       document.getElementById('btn-delete-event').classList.add('hidden');
       document.getElementById('btn-export-single-ics').classList.add('hidden');
@@ -817,6 +760,7 @@ self.addEventListener('fetch', (e) => {
       document.getElementById('event-owner-input').value = evt.owner;
       document.getElementById('event-allday-input').checked = !!evt.allDay;
       document.getElementById('event-notes-input').value = evt.notes || "";
+      document.getElementById('event-reminder-input').checked = !!evt.reminder24h;
       document.getElementById('event-start-input').value = formatDateForInput(new Date(evt.start));
       document.getElementById('event-end-input').value = formatDateForInput(new Date(evt.end));
       document.getElementById('btn-delete-event').classList.remove('hidden');
@@ -839,6 +783,17 @@ self.addEventListener('fetch', (e) => {
     function getFilteredEvents() {
       if (AppState.filterOwner === 'all') return AppState.events;
       return AppState.events.filter(e => e.owner === AppState.filterOwner);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function occursOn(evt, day) {
+      const from = new Date(day.getFullYear(), day.getMonth(), day.getDate());
+      const to = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+      const start = new Date(evt.start), end = new Date(evt.end);
+      return start < to && (end > from || start >= from);
     }
 
     function renderCurrentView() {
@@ -876,6 +831,7 @@ self.addEventListener('fetch', (e) => {
 
       const grid = document.createElement('div');
       grid.className = "grid grid-cols-7 gap-1 flex-1 h-full auto-rows-fr";
+      grid.style.gridTemplateRows = "auto"; // ligne Lun-Dim à sa hauteur naturelle
 
       const daysOfWeek = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
       daysOfWeek.forEach(day => {
@@ -914,10 +870,7 @@ self.addEventListener('fetch', (e) => {
           }
         });
 
-        const dayEvents = activeEvents.filter(evt => {
-          const evtDate = new Date(evt.start);
-          return evtDate.getFullYear() === year && evtDate.getMonth() === month && evtDate.getDate() === d;
-        });
+        const dayEvents = activeEvents.filter(evt => occursOn(evt, cellDate));
 
         const eventsContainer = cell.querySelector('.space-y-1');
         dayEvents.forEach(evt => {
@@ -926,7 +879,7 @@ self.addEventListener('fetch', (e) => {
           pill.className = "event-pill text-[10px] px-1.5 py-0.5 rounded-md truncate font-medium text-white shadow-sm flex items-center justify-between";
           pill.style.backgroundColor = color;
           
-          pill.innerHTML = `<span class="truncate">${evt.title}</span>`;
+          pill.innerHTML = `<span class="truncate">${escapeHtml(evt.title)}</span>`;
 
           pill.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -976,10 +929,7 @@ self.addEventListener('fetch', (e) => {
 
         const eventsList = dayCard.querySelector('.events-list');
 
-        const dayEvents = activeEvents.filter(evt => {
-          const evtDate = new Date(evt.start);
-          return evtDate.toDateString() === dayDate.toDateString();
-        });
+        const dayEvents = activeEvents.filter(evt => occursOn(evt, dayDate));
 
         if (dayEvents.length === 0) {
           eventsList.innerHTML = `<p class="text-[11px] text-slate-500 italic">Aucun événement</p>`;
@@ -987,7 +937,7 @@ self.addEventListener('fetch', (e) => {
           dayEvents.forEach(evt => {
             const item = document.createElement('div');
             const color = getEventColor(evt.owner);
-            const timeStr = evt.allDay ? 'Toute la journée' : `${new Date(evt.start).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'})}`;
+            const timeStr = evt.allDay ? 'Toute la journée' : new Date(evt.start).toDateString() !== dayDate.toDateString() ? 'Suite' : new Date(evt.start).toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'});
 
             item.className = "p-2 rounded-xl text-xs flex items-center justify-between text-white shadow cursor-pointer hover:opacity-90 transition";
             item.style.backgroundColor = color;
@@ -995,7 +945,7 @@ self.addEventListener('fetch', (e) => {
             item.innerHTML = `
               <div class="flex items-center space-x-2 truncate">
                 <span class="bg-black/20 px-1.5 py-0.5 rounded text-[10px] font-mono">${timeStr}</span>
-                <span class="font-semibold truncate">${evt.title}</span>
+                <span class="font-semibold truncate">${escapeHtml(evt.title)}</span>
               </div>
               <i class="fa-solid fa-pen text-[10px] opacity-70"></i>
             `;
@@ -1016,7 +966,10 @@ self.addEventListener('fetch', (e) => {
       wrapper.className = "space-y-3 overflow-y-auto h-full pr-1";
 
       const activeEvents = getFilteredEvents();
-      const sortedEvents = [...activeEvents].sort((a, b) => new Date(a.start) - new Date(b.start));
+      const monthStart = new Date(AppState.currentDate.getFullYear(), AppState.currentDate.getMonth(), 1);
+      const from = new Date(Math.max(monthStart, new Date().setHours(0,0,0,0)));
+      const isPastMonth = monthStart < new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      const sortedEvents = activeEvents.filter(e => new Date(e.end) >= (isPastMonth ? monthStart : from)).sort((a, b) => new Date(a.start) - new Date(b.start));
 
       if (sortedEvents.length === 0) {
         wrapper.innerHTML = `
@@ -1040,12 +993,12 @@ self.addEventListener('fetch', (e) => {
             <div class="flex items-center space-x-3 truncate">
               <div class="w-2.5 h-10 rounded-full flex-shrink-0" style="background-color: ${color}"></div>
               <div class="truncate">
-                <h4 class="font-bold text-sm text-slate-100 truncate">${evt.title}</h4>
+                <h4 class="font-bold text-sm text-slate-100 truncate">${escapeHtml(evt.title)}</h4>
                 <p class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5">
                   <span><i class="fa-regular fa-clock"></i> ${startDate.toLocaleDateString('fr-FR')} ${timeDisplay}</span>
                   <span class="px-1.5 py-0.2 rounded bg-slate-700 text-[10px] text-slate-300 font-medium">${ownerName}</span>
                 </p>
-                ${evt.notes ? `<p class="text-[10px] text-slate-400 truncate mt-1 italic">${evt.notes}</p>` : ''}
+                ${evt.notes ? `<p class="text-[10px] text-slate-400 truncate mt-1 italic">${escapeHtml(evt.notes)}</p>` : ''}
               </div>
             </div>
             <i class="fa-solid fa-chevron-right text-slate-500 text-xs"></i>
@@ -1064,7 +1017,7 @@ self.addEventListener('fetch', (e) => {
         Notification.requestPermission().then(permission => {
           if (permission === 'granted') {
             showToast("Notifications activées avec succès !");
-            triggerNativeNotification("Notifications Activées", "Vous recevrez des rappels 24h avant vos rendez-vous.");
+            triggerNativeNotification("Notifications Activées", "Rappels 24h avant, tant que l'application est ouverte.");
           } else {
             alert("Les notifications ont été refusées dans votre navigateur.");
           }
@@ -1074,36 +1027,38 @@ self.addEventListener('fetch', (e) => {
       }
     }
 
-    function triggerNativeNotification(title, body) {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(title, {
-          body: body,
-          icon: 'https://cdn-icons-png.flaticon.com/512/3652/3652191.png'
-        });
+    // Chrome Android refuse "new Notification()" : on passe par le service worker.
+    async function triggerNativeNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const options = { body, icon: 'icon-192.png' };
+      try {
+        if (AppState.swRegistration) await AppState.swRegistration.showNotification(title, options);
+        else new Notification(title, options);
+      } catch (err) {
+        console.warn('Notification impossible :', err.message);
       }
     }
 
+    function checkReminders() {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const now = Date.now();
+      const sent = JSON.parse(localStorage.getItem('cpd_reminders') || '{}');
+
+      AppState.events.forEach(evt => {
+        const start = new Date(evt.start);
+        const key = `${evt.id}|${evt.start}`;
+        if (!evt.reminder24h || sent[key] || start <= now || start - now > 86400000) return;
+        sent[key] = true;
+        triggerNativeNotification(
+          `Rappel 24h : ${evt.title}`,
+          `Rendez-vous prévu le ${start.toLocaleDateString('fr-FR')} à ${start.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}`
+        );
+      });
+      localStorage.setItem('cpd_reminders', JSON.stringify(sent));
+    }
+
     function start24hReminderChecker() {
-      setInterval(() => {
-        const now = new Date();
-        const in24h = new Date(now.getTime() + (24 * 60 * 60 * 1000));
-
-        AppState.events.forEach(evt => {
-          if (!evt.reminder24h || evt.reminder24hSent) return;
-
-          const evtStart = new Date(evt.start);
-          
-          if (evtStart > now && evtStart <= in24h) {
-            triggerNativeNotification(
-              `Rappel 24h : ${evt.title}`,
-              `Rendez-vous prévu le ${evtStart.toLocaleDateString('fr-FR')} à ${evtStart.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}`
-            );
-
-            evt.reminder24hSent = true;
-            if (!AppState.db) saveEventsLocal();
-          }
-        });
-      }, 60000);
+      setInterval(checkReminders, 60000);
     }
 
     function exportSingleToICS() {
@@ -1128,22 +1083,29 @@ self.addEventListener('fetch', (e) => {
       ];
 
       eventsList.forEach(evt => {
-        const start = formatDateToICS(new Date(evt.start));
-        const end = formatDateToICS(new Date(evt.end));
+        const start = new Date(evt.start), end = new Date(evt.end);
 
         icsContent.push("BEGIN:VEVENT");
         icsContent.push(`UID:${evt.id}@pauldiane.app`);
         icsContent.push(`DTSTAMP:${formatDateToICS(new Date())}`);
-        icsContent.push(`DTSTART:${start}`);
-        icsContent.push(`DTEND:${end}`);
-        icsContent.push(`SUMMARY:${evt.title}`);
-        if (evt.notes) icsContent.push(`DESCRIPTION:${evt.notes}`);
+        if (evt.allDay) {
+          const after = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1); // DTEND exclu
+          icsContent.push(`DTSTART;VALUE=DATE:${formatDayToICS(start)}`);
+          icsContent.push(`DTEND;VALUE=DATE:${formatDayToICS(after)}`);
+        } else {
+          icsContent.push(`DTSTART:${formatDateToICS(start)}`);
+          icsContent.push(`DTEND:${formatDateToICS(end)}`);
+        }
+        icsContent.push(`SUMMARY:${escapeICS(evt.title)}`);
+        if (evt.notes) icsContent.push(`DESCRIPTION:${escapeICS(evt.notes)}`);
+        // Rappel géré par l'agenda du téléphone, même application fermée
+        if (evt.reminder24h) icsContent.push("BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeICS(evt.title)}`, "TRIGGER:-P1D", "END:VALARM");
         icsContent.push("END:VEVENT");
       });
 
       icsContent.push("END:VCALENDAR");
 
-      const blob = new Blob([icsContent.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+      const blob = new Blob([icsContent.map(foldICS).join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
       const link = document.createElement('a');
       link.href = window.URL.createObjectURL(blob);
       link.setAttribute('download', filename);
@@ -1158,27 +1120,41 @@ self.addEventListener('fetch', (e) => {
       return date.toISOString().replace(/-|:|\.\d+/g, "");
     }
 
-    function setupPWA() {
-      const manifestBlob = new Blob([JSON.stringify(pwaManifest)], { type: 'application/json' });
-      const manifestURL = URL.createObjectURL(manifestBlob);
-      const manifestLink = document.createElement('link');
-      manifestLink.rel = 'manifest';
-      manifestLink.href = manifestURL;
-      document.head.appendChild(manifestLink);
-
-      if ('serviceWorker' in navigator) {
-        const swBlob = new Blob([swScriptCode], { type: 'application/javascript' });
-        const swURL = URL.createObjectURL(swBlob);
-        navigator.serviceWorker.register(swURL).catch(err => console.log('SW reg fail:', err));
-      }
+    function formatDayToICS(date) {
+      return formatDateForInput(date).slice(0, 10).replace(/-/g, '');
     }
 
-    function showToast(msg) {
+    function escapeICS(text) {
+      return String(text).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
+    }
+
+    // Lignes limitées à 75 octets (norme iCalendar)
+    function foldICS(line) {
+      const encoder = new TextEncoder();
+      let out = '', size = 0;
+      for (const char of line) {
+        const bytes = encoder.encode(char).length;
+        if (size + bytes > 75) { out += '\r\n '; size = 1; }
+        out += char;
+        size += bytes;
+      }
+      return out;
+    }
+
+    function setupPWA() {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.register('sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(reg => { AppState.swRegistration = reg; })
+        .catch(err => console.warn('SW reg fail:', err));
+    }
+
+    function showToast(msg, isError = false) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       toast.className = "bg-slate-800 border border-slate-700 text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between animate-bounce pointer-events-auto";
       toast.innerHTML = `
-        <span class="flex items-center gap-2"><i class="fa-solid fa-circle-check text-emerald-400"></i> ${msg}</span>
+        <span class="flex items-center gap-2"><i class="fa-solid ${isError ? 'fa-triangle-exclamation text-red-400' : 'fa-circle-check text-emerald-400'}"></i> ${escapeHtml(msg)}</span>
       `;
       container.appendChild(toast);
 
