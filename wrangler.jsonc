@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "calendrier-paul-diane",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-08-22",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "calendrier", "database_id": "REMPLACER_PAR_L_ID_CREE_PAR_WRANGLER", "migrations_dir": "worker/migrations" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "HUB", "class_name": "Hub" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "TIMEZONE": "Europe/Paris", "MAIL_FROM": "Calendrier <onboarding@resend.dev>", "MAIL_MODE": "resend" },
+  "observability": { "enabled": true, "traces": { "enabled": true } }
+}

@@ -1,0 +1,29 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Serveur local pour le test complet
+        run: |
+          printf 'ALLOWED=paul@test.dev=paul,diane@test.dev=diane\nMAIL_MODE=log\nRESEND_API_KEY=local\nVAPID_SUBJECT=mailto:test@test.dev\n' > .dev.vars
+          node scripts/vapid.mjs >> .dev.vars
+          npx wrangler d1 migrations apply calendrier --local
+          nohup npx wrangler dev --port 8787 --ip 127.0.0.1 > /tmp/wrangler.log 2>&1 &
+          for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:8787/api/me && break; sleep 1; done
+      - run: pip install playwright && playwright install --with-deps chromium
+      - run: python tests/e2e/e2e_test.py
+      - if: failure()
+        run: tail -50 /tmp/wrangler.log
