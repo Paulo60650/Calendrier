@@ -15,6 +15,8 @@ export default defineConfig(async () => {
             ALLOWED: 'paul@test.dev=paul,diane@test.dev=diane',
             MAIL_MODE: 'log',
             RESEND_API_KEY: 'test',
+            BREVO_API_KEY: 'test',
+            SENDER_EMAIL: 'sender@test.dev',
             VAPID_PUBLIC_KEY: vapid.publicKey,
             VAPID_PRIVATE_KEY: vapid.privateKey!,
             VAPID_SUBJECT: 'mailto:test@test.dev',
