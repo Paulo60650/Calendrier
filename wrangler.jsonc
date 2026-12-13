@@ -17,6 +17,6 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Hub"] }],
   "triggers": { "crons": ["* * * * *"] },
-  "vars": { "TIMEZONE": "Europe/Paris", "MAIL_FROM": "Calendrier <onboarding@resend.dev>", "MAIL_MODE": "resend" },
+  "vars": { "TIMEZONE": "Europe/Paris", "MAIL_FROM": "Calendrier <onboarding@resend.dev>", "MAIL_MODE": "brevo" },
   "observability": { "enabled": true, "traces": { "enabled": true } }
 }

@@ -31,7 +31,7 @@ npm run deploy
 ```
 
 ### Envoi des liens de connexion
-Les e-mails partent via [Resend](https://resend.com). **Sans domaine vérifié, Resend n'envoie qu'à l'adresse du compte Resend** : il faut donc soit un domaine à vous (puis régler `MAIL_FROM` dans `wrangler.jsonc`), soit créer le compte Resend avec l'adresse de Paul et n'inviter Diane qu'après avoir vérifié un domaine.
+Sans nom de domaine, utiliser [Brevo](https://www.brevo.com) (gratuit, 300 e-mails/jour) : créer un compte, vérifier une adresse d'expéditeur, créer une clé API. Secrets : `BREVO_API_KEY` et `SENDER_EMAIL` (l'adresse vérifiée). `MAIL_MODE` vaut `brevo` dans `wrangler.jsonc` ; `resend` reste disponible si vous avez un domaine (secret `RESEND_API_KEY`, `MAIL_FROM`).
 
 ## Développement
 
