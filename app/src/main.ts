@@ -3,6 +3,7 @@ import { h, mount, toast } from './dom';
 import { checkSession, loadLocal, onChange, start, state } from './store';
 import { icon } from './ui';
 import { createCalendar, type View } from './views/calendar';
+import { getAgendaDay } from './views/calendar';
 import { openEventEditor } from './views/eventEditor';
 import { createLists, openListEditor } from './views/lists';
 import { completeLogin, loginView } from './views/login';
@@ -26,7 +27,7 @@ function buildShell() {
   const screen = h('div', { class: 'screen', id: 'screen' });
   const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Navigation' });
   const fab = h('button', { class: 'fab', type: 'button', 'aria-label': 'Ajouter', onClick: () => {
-    if (tab === 'agenda') openEventEditor(); else if (tab === 'lists') openListEditor(); else if (tab === 'dates') openDateEditor();
+    if (tab === 'agenda') openEventEditor({ day: getAgendaDay() }); else if (tab === 'lists') openListEditor(); else if (tab === 'dates') openDateEditor();
   } }, '+');
   const banner = h('div', { class: 'status', role: 'status', hidden: true }, 'Hors ligne : vos modifications sont gardées sur cet appareil');
   shell = { screen, tabbar, fab, banner };

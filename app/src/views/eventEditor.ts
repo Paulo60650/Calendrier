@@ -3,6 +3,7 @@ import { hm, ymd } from '../dates';
 import { h, toast } from '../dom';
 import { buildIcs, downloadIcs } from '../ics';
 import { get, newId, remove, save, state } from '../store';
+import { timePicker } from '../timePicker';
 import { chipGroup, confirmSheet, sheet } from '../ui';
 
 const REMINDERS = [
@@ -41,9 +42,9 @@ export function openEventEditor(opts: { id?: string; day?: string } = {}): void 
   const title = h('input', { type: 'text', id: 'ev-title', maxlength: 200, required: true, placeholder: 'Ex. : dîner chez les voisins', value: e?.title ?? '' });
   const allDay = h('input', { type: 'checkbox', id: 'ev-allday', checked: e?.allDay ?? false });
   const sDay = h('input', { type: 'date', id: 'ev-sday', value: startDay, required: true });
-  const sTime = h('input', { type: 'time', id: 'ev-stime', value: startTime });
+  const sTime = timePicker(startTime, 'Heure de début', () => onStartChange());
   const eDay = h('input', { type: 'date', id: 'ev-eday', value: endDay, required: true });
-  const eTime = h('input', { type: 'time', id: 'ev-etime', value: endTime });
+  const eTime = timePicker(endTime, 'Heure de fin', () => onEndChange());
   const place = h('input', { type: 'text', id: 'ev-place', maxlength: 200, placeholder: 'Adresse, salle…', value: e?.place ?? '' });
   const notes = h('textarea', { id: 'ev-notes', maxlength: 2000, placeholder: 'Détails…' });
   notes.value = e?.notes ?? '';
@@ -51,7 +52,7 @@ export function openEventEditor(opts: { id?: string; day?: string } = {}): void 
 
   const timeFields = [sTime, eTime];
   const syncAllDay = () => {
-    timeFields.forEach((f) => { f.hidden = allDay.checked; f.disabled = allDay.checked; });
+    timeFields.forEach((f) => { f.hidden = allDay.checked; });
     if (!remindTouched) { remind.clear(); remind.add(allDay.checked ? 1440 : 60); remindChips.replaceWith((remindChips = makeRemind())); }
   };
   const makeRemind = () => chipGroup(REMINDERS, remind, true, () => { remindTouched = true; });
@@ -70,8 +71,8 @@ export function openEventEditor(opts: { id?: string; day?: string } = {}): void 
     const s = local(sDay.value, sTime.value || '00:00'), en = local(eDay.value, eTime.value || '00:00');
     if (!Number.isNaN(s.getTime()) && !Number.isNaN(en.getTime())) duration = Math.max(0, en.getTime() - s.getTime());
   };
-  sDay.addEventListener('change', onStartChange); sTime.addEventListener('change', onStartChange);
-  eDay.addEventListener('change', onEndChange); eTime.addEventListener('change', onEndChange);
+  sDay.addEventListener('change', onStartChange);
+  eDay.addEventListener('change', onEndChange);
   allDay.addEventListener('change', syncAllDay);
 
   const body = h('form', { id: 'ev-form', novalidate: true, class: 'stack', onSubmit: (ev: Event) => { ev.preventDefault(); submit(); } },
@@ -80,10 +81,10 @@ export function openEventEditor(opts: { id?: string; day?: string } = {}): void 
     h('label', { class: 'switch' }, 'Toute la journée', allDay),
     h('div', { class: 'two' },
       h('label', { class: 'field', for: 'ev-sday' }, h('span', {}, 'Début'), sDay),
-      h('label', { class: 'field', for: 'ev-stime' }, h('span', {}, 'Heure'), sTime)),
+      h('div', { class: 'field' }, h('span', {}, 'Heure'), sTime.el)),
     h('div', { class: 'two' },
       h('label', { class: 'field', for: 'ev-eday' }, h('span', {}, 'Fin'), eDay),
-      h('label', { class: 'field', for: 'ev-etime' }, h('span', {}, 'Heure'), eTime)),
+      h('div', { class: 'field' }, h('span', {}, 'Heure'), eTime.el)),
     h('label', { class: 'field', for: 'ev-place' }, h('span', {}, 'Lieu'), place),
     h('label', { class: 'field', for: 'ev-notes' }, h('span', {}, 'Notes'), notes),
     h('div', { class: 'field' }, h('span', {}, 'Me prévenir'), remindChips),
