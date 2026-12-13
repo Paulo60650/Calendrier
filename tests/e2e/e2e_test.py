@@ -93,16 +93,27 @@ with sync_playwright() as p:
     paul.get_by_role('button', name='Ajouter', exact=True).click()
     check('le + du bas crée à la date choisie dans l’agenda', paul.get_by_label('Début', exact=True).input_value() == target.isoformat())
     paul.get_by_label('Titre').fill('Rendez-vous dentiste')
-    hh = paul.get_by_label('Heure de début, heures'); mm = paul.get_by_label('Heure de début, minutes')
-    hh.click(); paul.keyboard.type('18'); mm.fill('45'); mm.press('Tab')
-    check('heure de début saisie au clavier (18:45)', hh.input_value() == '18' and mm.input_value() == '45')
-    check('la fin suit le début (19:45)', paul.get_by_label('Heure de fin, heures').input_value() == '19' and paul.get_by_label('Heure de fin, minutes').input_value() == '45')
-    # Glisser verticalement la colonne des heures de fin
-    col = paul.locator('.tp').nth(1).locator('.tp-list').first
-    col.evaluate('el => { el.scrollTop = 21 * 40; }')
+    sbtn = paul.get_by_role('button', name='Heure de début', exact=True)
+    ebtn = paul.get_by_role('button', name='Heure de fin', exact=True)
+    sbtn.click()
+    pop = paul.locator('dialog.tp-sheet')
+    expect(pop).to_be_visible()
+    cur_h = int(sbtn.inner_text().split(':')[0])
+    pop.locator('.tp-list').nth(0).locator(f'.tp-item[data-i="{cur_h}"]').click()  # toucher le nombre central -> saisie
+    paul.keyboard.type('18')   # passe tout seul aux minutes
+    paul.keyboard.type('45')
+    pop.get_by_role('button', name='OK').click()
+    expect(pop).to_have_count(0)
+    check('heure de début saisie au clavier (18:45)', sbtn.inner_text().strip() == '18:45')
+    check('la fin suit le début (19:45)', ebtn.inner_text().strip() == '19:45')
+    # Glisser verticalement la roulette des heures de fin
+    ebtn.click()
+    pop = paul.locator('dialog.tp-sheet')
+    pop.locator('.tp-list').nth(0).evaluate('el => { el.scrollTop = 21 * 40; }')
     time.sleep(0.5)
     paul.screenshot(path=str(SHOTS / 'editeur-heure.png'))
-    check('heure de fin réglée en faisant glisser (21 h)', paul.get_by_label('Heure de fin, heures').input_value() == '21')
+    pop.get_by_role('button', name='OK').click()
+    check('heure de fin réglée en faisant glisser (21:45)', ebtn.inner_text().strip() == '21:45')
     paul.get_by_role('button', name='Enregistrer').click()
     expect(paul.get_by_text('Événement ajouté')).to_be_visible()
     start = ''

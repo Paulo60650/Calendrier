@@ -160,13 +160,23 @@ dialog[open] { animation: rise .2s ease-out; display: flex; flex-direction: colu
 .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--c); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
-/* Sélecteur d'heure : colonnes à faire glisser, ou saisie au clavier */
-.tp { display: flex; align-items: center; justify-content: center; gap: 2px; }
-.tp-sep { font-size: 1.4rem; font-weight: 800; color: var(--muted); }
-.tp-col { position: relative; width: 66px; height: 120px; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
-.tp-list { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; padding: 40px 0; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y;
-  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+/* Sélecteur d'heure : bouton compact + roulette dans une feuille */
+.tp-btn { min-height: 46px; width: 100%; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface);
+  font: 800 1.15rem/1 var(--font); font-variant-numeric: tabular-nums; color: var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.tp-btn::before { content: ""; width: 16px; height: 16px; background: var(--accent); -webkit-mask: var(--clock) center/contain no-repeat; mask: var(--clock) center/contain no-repeat; }
+.tp-btn:active { background: var(--surface-2); }
+.tp-btn[hidden] { display: none; }
+.tp-btn { --clock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E"); }
+.tp { display: grid; gap: 10px; justify-items: center; }
+.tp-wheels { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; height: 200px; width: 100%; }
+.tp-band { position: absolute; left: 12%; right: 12%; top: 80px; height: 40px; background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 12px; pointer-events: none; }
+.tp-sep { position: relative; font-size: 1.5rem; font-weight: 800; color: var(--muted); }
+.tp-col { position: relative; width: 96px; height: 200px; touch-action: pan-y; }
+.tp-list { position: relative; height: 100%; overflow-y: scroll; scroll-snap-type: y mandatory; padding: 80px 0; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
 .tp-list::-webkit-scrollbar { display: none; }
-.tp-item { height: 40px; scroll-snap-align: center; display: grid; place-items: center; font-size: 1.1rem; color: var(--muted); }
-.tp-col .tp-input { position: absolute; left: 4px; right: 4px; top: 40px; width: auto; height: 40px; min-height: 0; padding: 0; text-align: center;
-  font: 800 1.35rem/1 var(--font); color: var(--ink); background: var(--surface); border: 1.5px solid var(--accent); border-radius: 10px; }
+.tp-item { height: 40px; scroll-snap-align: center; display: grid; place-items: center; font-size: 1.15rem; color: var(--muted); user-select: none; -webkit-user-select: none; cursor: pointer; font-variant-numeric: tabular-nums; }
+.tp-col .tp-input { position: absolute; left: 8px; right: 8px; top: 80px; width: auto; height: 40px; min-height: 0; padding: 0; text-align: center; opacity: 0; pointer-events: none;
+  font: 800 1.4rem/1 var(--font); color: var(--ink); background: var(--surface); border: 2px solid var(--accent); border-radius: 10px; }
+.tp-col .tp-input.edit { opacity: 1; pointer-events: auto; }
+.tp-hint { font-size: .85rem; color: var(--muted); text-align: center; }
