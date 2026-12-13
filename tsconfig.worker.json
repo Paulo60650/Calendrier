@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
+    "lib": ["ES2022"], "types": ["@cloudflare/vitest-pool-workers/types"],
+    "strict": true, "noUncheckedIndexedAccess": true, "noImplicitOverride": true,
+    "skipLibCheck": true, "noEmit": true, "isolatedModules": true
+  },
+  "include": ["worker", "shared", "worker-configuration.d.ts", "tests/worker"]
+}
