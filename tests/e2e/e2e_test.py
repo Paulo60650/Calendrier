@@ -83,15 +83,49 @@ with sync_playwright() as p:
     expect(paul.get_by_text('Dîner').first).to_be_visible()
     paul.get_by_role('tab', name='Semaine').click(); paul.screenshot(path=str(SHOTS / 'semaine.png'))
 
+    # Jour choisi dans l'agenda + heure saisie au clavier ou glissée
+    from datetime import date as _d, timedelta as _td
+    target = _d.today() + _td(days=10)
+    paul.get_by_role('tab', name='Mois').click()
+    if target.month != _d.today().month:
+        paul.get_by_role('button', name=re.compile('suivant', re.I)).first.click()
+    paul.locator(f'.day:not(.out) .num', has_text=re.compile(f'^{target.day}$')).first.click()
+    paul.get_by_role('button', name='Ajouter', exact=True).click()
+    check('le + du bas crée à la date choisie dans l’agenda', paul.get_by_label('Début', exact=True).input_value() == target.isoformat())
+    paul.get_by_label('Titre').fill('Rendez-vous dentiste')
+    hh = paul.get_by_label('Heure de début, heures'); mm = paul.get_by_label('Heure de début, minutes')
+    hh.click(); paul.keyboard.type('18'); mm.fill('45'); mm.press('Tab')
+    check('heure de début saisie au clavier (18:45)', hh.input_value() == '18' and mm.input_value() == '45')
+    check('la fin suit le début (19:45)', paul.get_by_label('Heure de fin, heures').input_value() == '19' and paul.get_by_label('Heure de fin, minutes').input_value() == '45')
+    # Glisser verticalement la colonne des heures de fin
+    col = paul.locator('.tp').nth(1).locator('.tp-list').first
+    col.evaluate('el => { el.scrollTop = 21 * 40; }')
+    time.sleep(0.5)
+    paul.screenshot(path=str(SHOTS / 'editeur-heure.png'))
+    check('heure de fin réglée en faisant glisser (21 h)', paul.get_by_label('Heure de fin, heures').input_value() == '21')
+    paul.get_by_role('button', name='Enregistrer').click()
+    expect(paul.get_by_text('Événement ajouté')).to_be_visible()
+    start = ''
+    for _ in range(20):
+        got = paul.evaluate("fetch('/api/sync').then(r => r.json())")
+        ev = [r for r in got['records'] if r['kind'] == 'event' and r['data']['title'] == 'Rendez-vous dentiste']
+        if ev: start = ev[0]['data']['start']; break
+        time.sleep(0.25)
+    from datetime import datetime as _dt, timezone as _tz
+    from zoneinfo import ZoneInfo
+    local_start = _dt.fromisoformat(start.replace('Z', '+00:00')).astimezone(ZoneInfo('Europe/Paris')) if start else None
+    check('événement enregistré au bon jour et à la bonne heure', bool(local_start) and local_start.date() == target and (local_start.hour, local_start.minute) == (18, 45))
+    paul.get_by_role('button', name=re.compile('Aujourd', re.I)).first.click()
+
     # Événement de plusieurs jours
     paul.get_by_role('tab', name='Mois').click()
     paul.get_by_role('button', name='Ajouter', exact=True).click()
     paul.get_by_label('Titre').fill('Vacances')
     paul.get_by_label('Toute la journée').check()
-    start = paul.get_by_label('Début').input_value()
+    start = paul.get_by_label('Début', exact=True).input_value()
     from datetime import date, timedelta
     end = (date.fromisoformat(start) + timedelta(days=3)).isoformat()
-    paul.get_by_label('Fin').fill(end)
+    paul.get_by_label('Fin', exact=True).fill(end)
     paul.get_by_role('button', name='Enregistrer').click()
     expect(paul.get_by_text('Événement ajouté')).to_be_visible()
     check('événement de 4 jours : 4 jours marqués dans le mois', paul.locator('.day:not(.out) .dots .dot:not(.birthday)').count() >= 4)
@@ -99,7 +133,7 @@ with sync_playwright() as p:
     # Validation : fin avant début
     paul.get_by_role('button', name='Ajouter', exact=True).click()
     paul.get_by_label('Titre').fill('Impossible')
-    paul.get_by_label('Fin').fill((date.fromisoformat(start) - timedelta(days=2)).isoformat())
+    paul.get_by_label('Fin', exact=True).fill((date.fromisoformat(start) - timedelta(days=2)).isoformat())
     paul.get_by_role('button', name='Enregistrer').click()
     check('fin avant début refusée avec un message', paul.get_by_text('La fin doit être après le début').is_visible())
     paul.keyboard.press('Escape')

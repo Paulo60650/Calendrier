@@ -54,19 +54,25 @@ function specialCard(r: Rec<'date'>): HTMLElement {
     ownerPill(d.who));
 }
 
+/** Jour affiché dans l'agenda : le bouton + du bas y crée les événements. */
+let agendaDay = ymd(new Date());
+export const getAgendaDay = () => agendaDay;
+
 export function createCalendar(): View {
   let mode: Mode = 'month';
   let cursor = today();
   let selected = ymd(today());
+  agendaDay = selected;
 
   const el = h('div');
 
   const shift = (dir: number) => {
     cursor = mode === 'week' ? addDays(cursor, 7 * dir) : new Date(cursor.getFullYear(), cursor.getMonth() + dir, 1);
     if (mode === 'month') selected = ymd(cursor.getMonth() === new Date().getMonth() && cursor.getFullYear() === new Date().getFullYear() ? today() : cursor);
+    agendaDay = selected;
     render();
   };
-  const goToday = () => { cursor = today(); selected = ymd(cursor); render(); };
+  const goToday = () => { cursor = today(); selected = ymd(cursor); agendaDay = selected; render(); };
 
   function header(): HTMLElement {
     const title = mode === 'week'
@@ -98,7 +104,7 @@ export function createCalendar(): View {
         class: `day${d.getMonth() !== cursor.getMonth() ? ' out' : ''}${key === todayStr ? ' today' : ''}${key === selected ? ' selected' : ''}`,
         'aria-label': `${fmtDayLong(d)}${evs.length ? `, ${evs.length} événement${evs.length > 1 ? 's' : ''}` : ''}`,
         'aria-pressed': String(key === selected),
-        onClick: () => { selected = key; render(); },
+        onClick: () => { selected = key; agendaDay = key; render(); },
       }, h('span', { class: 'num' }, d.getDate()),
       h('span', { class: 'dots' }, owners.map((o) => h('i', { class: 'dot', style: { '--c': ownerColor(o) } })), sp.length ? h('i', { class: 'dot birthday' }, '🎈') : null)));
     }

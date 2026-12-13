@@ -140,7 +140,7 @@ dialog[open] { animation: rise .2s ease-out; display: flex; flex-direction: colu
 .sheet-body { padding: 8px 18px 18px; overflow-y: auto; display: grid; gap: 14px; }
 .sheet-foot { display: flex; gap: 10px; padding: 12px 18px calc(14px + var(--safe-b)); border-top: 1px solid var(--line); }
 .sheet-foot .btn:first-child { flex: 1; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
 .error { color: var(--danger); font-size: .88rem; font-weight: 600; }
 
 /* Connexion */
@@ -159,3 +159,14 @@ dialog[open] { animation: rise .2s ease-out; display: flex; flex-direction: colu
 .settings-row:last-child { border-bottom: 0; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--c); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Sélecteur d'heure : colonnes à faire glisser, ou saisie au clavier */
+.tp { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.tp-sep { font-size: 1.4rem; font-weight: 800; color: var(--muted); }
+.tp-col { position: relative; width: 66px; height: 120px; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.tp-list { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; padding: 40px 0; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y;
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent); }
+.tp-list::-webkit-scrollbar { display: none; }
+.tp-item { height: 40px; scroll-snap-align: center; display: grid; place-items: center; font-size: 1.1rem; color: var(--muted); }
+.tp-col .tp-input { position: absolute; left: 4px; right: 4px; top: 40px; width: auto; height: 40px; min-height: 0; padding: 0; text-align: center;
+  font: 800 1.35rem/1 var(--font); color: var(--ink); background: var(--surface); border: 1.5px solid var(--accent); border-radius: 10px; }
