@@ -2,3 +2,5 @@ ALLOWED=paul@exemple.fr=paul,diane@exemple.fr=diane
 MAIL_MODE=log
 RESEND_API_KEY=local
 VAPID_SUBJECT=mailto:vous@exemple.fr
+BREVO_API_KEY=local
+SENDER_EMAIL=sender@exemple.fr
