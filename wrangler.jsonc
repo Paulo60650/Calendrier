@@ -10,7 +10,7 @@
     "run_worker_first": ["/api/*"]
   },
   "d1_databases": [
-    { "binding": "DB", "database_name": "calendrier", "database_id": "REMPLACER_PAR_L_ID_CREE_PAR_WRANGLER", "migrations_dir": "worker/migrations" }
+    { "binding": "DB", "database_name": "calendrier", "database_id": "9a489c1c-8912-4560-af16-2c9ba8450403", "migrations_dir": "worker/migrations" }
   ],
   "durable_objects": {
     "bindings": [{ "name": "HUB", "class_name": "Hub" }]

@@ -15,7 +15,7 @@ Prérequis : un compte Cloudflare (gratuit), Node 22.
 npm ci
 npx wrangler login
 npx wrangler d1 create calendrier           # copier le database_id dans wrangler.jsonc
-npx wrangler d1 migrations apply calendrier --remote
+npx wrangler d1 migrations apply calendrier --remote   # (déjà fait via la console D1 : ne pas relancer)
 node scripts/vapid.mjs                      # clés des notifications
 ```
 
